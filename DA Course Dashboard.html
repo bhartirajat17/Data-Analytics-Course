@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learning Console — Data Analytics + GenAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAF9F5;
+    --grid:#E8E4D8;
+    --surface:#FFFFFF;
+    --border:#E1DDD0;
+    --ink:#1C2126;
+    --ink-muted:#6B7280;
+    --ink-faint:#9CA3AF;
+    --teal:#0F6E66;
+    --teal-soft:#E4F2EF;
+    --amber:#A6540A;
+    --amber-soft:#FBEEE0;
+    --gray-dot:#C9C4B4;
+    --focus:#2563EB;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/100% 34px,
+      var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  a{color:inherit;}
+  button{font-family:inherit;cursor:pointer;}
+  :focus-visible{outline:2px solid var(--focus); outline-offset:2px;}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 80px;}
+
+  /* ---------- Header ---------- */
+  header.top{
+    display:flex; align-items:flex-end; justify-content:space-between;
+    gap:20px; flex-wrap:wrap; margin-bottom:28px;
+    padding-bottom:18px; border-bottom:1px solid var(--border);
+  }
+  .brand-eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--teal); margin:0 0 6px;
+  }
+  h1{
+    font-family:'Fraunces',serif; font-weight:600; font-size:32px;
+    margin:0; letter-spacing:-.01em; line-height:1.15;
+  }
+  .subtitle{color:var(--ink-muted); font-size:14.5px; margin-top:6px; max-width:520px;}
+  .reset-btn{
+    background:var(--surface); border:1px solid var(--border); color:var(--ink-muted);
+    padding:9px 14px; border-radius:8px; font-size:12.5px; font-family:'IBM Plex Mono',monospace;
+    transition:border-color .15s, color .15s;
+  }
+  .reset-btn:hover{border-color:var(--amber); color:var(--amber);}
+
+  /* ---------- Stat row ---------- */
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:28px;}
+  .stat-card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px 18px;
+  }
+  .stat-num{font-family:'Fraunces',serif; font-size:30px; font-weight:600; line-height:1;}
+  .stat-label{font-family:'IBM Plex Mono',monospace; font-size:11px; text-transform:uppercase;
+    letter-spacing:.08em; color:var(--ink-muted); margin-top:8px;}
+  .stat-card.accent .stat-num{color:var(--teal);}
+
+  /* ---------- Layout ---------- */
+  .layout{display:grid; grid-template-columns:230px 1fr; gap:0; align-items:start;}
+
+  /* ---------- Spine (sidebar nav = progress chart) ---------- */
+  .spine-col{position:sticky; top:24px; padding-right:18px;}
+  .spine{position:relative; padding-left:36px;}
+  .spine-track{
+    position:absolute; left:11px; top:6px; bottom:6px; width:2px; background:var(--border);
+  }
+  .spine-fill{
+    position:absolute; left:11px; top:6px; width:2px; background:var(--teal);
+    height:0%; transition:height .4s ease;
+  }
+  .phase-node{
+    position:relative; display:block; width:100%; text-align:left;
+    background:none; border:none; padding:0 0 22px; margin:0;
+  }
+  .phase-node:last-child{padding-bottom:0;}
+  .node-dot{
+    position:absolute; left:-36px; top:1px; width:24px; height:24px; border-radius:50%;
+    background:var(--surface); border:2px solid var(--gray-dot);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--ink-muted);
+    transition:border-color .15s, background .15s, color .15s;
+  }
+  .phase-node.status-progress .node-dot{border-color:var(--amber); color:var(--amber); background:var(--amber-soft);}
+  .phase-node.status-done .node-dot{border-color:var(--teal); background:var(--teal); color:#fff;}
+  .node-label{
+    display:block; font-size:13px; font-weight:500; color:var(--ink-muted); line-height:1.3;
+    padding-top:2px; transition:color .15s;
+  }
+  .phase-node.active .node-label{color:var(--ink); font-weight:600;}
+  .phase-node:hover .node-label{color:var(--ink);}
+  .node-time{
+    display:block; font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--ink-faint);
+    margin-top:2px;
+  }
+
+  /* ---------- Main panel ---------- */
+  .main-col{border-left:1px solid var(--border); padding-left:28px; min-height:400px;}
+  .phase-panel{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:26px 28px;}
+  .phase-head{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;}
+  .phase-eyebrow{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.1em; color:var(--ink-faint); text-transform:uppercase;}
+  .phase-title{font-family:'Fraunces',serif; font-size:24px; font-weight:600; margin:4px 0 0;}
+  .phase-time-badge{
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--ink-muted);
+    background:var(--bg); border:1px solid var(--border); border-radius:20px; padding:5px 12px;
+    white-space:nowrap;
+  }
+  .phase-progress-track{height:6px; background:var(--grid); border-radius:4px; margin:18px 0 22px; overflow:hidden;}
+  .phase-progress-fill{height:100%; background:var(--teal); width:0%; transition:width .3s ease;}
+
+  .task-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px;}
+  .task-row{
+    display:flex; align-items:center; gap:12px; padding:11px 10px;
+    border-radius:8px; transition:background .12s;
+  }
+  .task-row:hover{background:var(--bg);}
+  .task-check{
+    flex:0 0 auto; width:19px; height:19px; border-radius:5px; border:1.6px solid var(--border);
+    background:var(--surface); display:flex; align-items:center; justify-content:center;
+    transition:border-color .15s, background .15s;
+  }
+  .task-check.checked{background:var(--teal); border-color:var(--teal);}
+  .task-check svg{width:12px; height:12px; opacity:0; transition:opacity .1s;}
+  .task-check.checked svg{opacity:1;}
+  .task-text{flex:1 1 auto; font-size:14.5px; line-height:1.4;}
+  .task-row.done .task-text{color:var(--ink-faint); text-decoration:line-through; text-decoration-color:var(--border);}
+  .task-project-tag{
+    font-family:'IBM Plex Mono',monospace; font-size:9.5px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--amber); background:var(--amber-soft); padding:2px 6px; border-radius:4px; margin-left:8px;
+  }
+  .task-open{
+    flex:0 0 auto; font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--teal);
+    border:1px solid var(--teal-soft); background:var(--teal-soft); padding:6px 12px; border-radius:7px;
+    text-decoration:none; white-space:nowrap; transition:background .12s, border-color .12s;
+  }
+  .task-open:hover{background:var(--teal); color:#fff; border-color:var(--teal);}
+  .task-open.no-link{visibility:hidden;}
+
+  .phase-nav{display:flex; justify-content:space-between; margin-top:24px; padding-top:18px; border-top:1px solid var(--border);}
+  .nav-btn{
+    background:var(--surface); border:1px solid var(--border); color:var(--ink);
+    padding:9px 16px; border-radius:8px; font-size:13px; font-family:'IBM Plex Mono',monospace;
+  }
+  .nav-btn:hover{border-color:var(--teal); color:var(--teal);}
+  .nav-btn:disabled{opacity:.35; cursor:default;}
+  .nav-btn:disabled:hover{border-color:var(--border); color:var(--ink);}
+
+  .loading-msg{color:var(--ink-muted); font-family:'IBM Plex Mono',monospace; font-size:13px; padding:40px 0; text-align:center;}
+
+  @media (max-width:760px){
+    .layout{grid-template-columns:1fr;}
+    .spine-col{position:static; padding-right:0; margin-bottom:20px;}
+    .spine{padding-left:0;}
+    .spine-track,.spine-fill{display:none;}
+    .spine{display:flex; overflow-x:auto; gap:20px; padding-bottom:6px;}
+    .phase-node{width:auto; flex:0 0 auto; padding-bottom:0;}
+    .node-dot{position:static; margin:0 auto 6px;}
+    .node-label{text-align:center; max-width:88px;}
+    .node-time{text-align:center;}
+    .main-col{border-left:none; padding-left:0;}
+    .stats{grid-template-columns:1fr;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <p class="brand-eyebrow">Self-paced · Free only</p>
+      <h1>Data Analytics + GenAI — Learning Console</h1>
+      <p class="subtitle">Click a checkpoint on the left, work the checklist, open the resource, check it off. No theory pages — just the path.</p>
+    </div>
+    <button class="reset-btn" id="resetBtn">↺ Reset all progress</button>
+  </header>
+
+  <div class="stats">
+    <div class="stat-card accent">
+      <div class="stat-num" id="statOverall">0%</div>
+      <div class="stat-label">Overall progress</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statPhases">0 / 10</div>
+      <div class="stat-label">Checkpoints complete</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statTasks">0</div>
+      <div class="stat-label">Tasks remaining</div>
+    </div>
+  </div>
+
+  <div id="app" class="layout" style="display:none;">
+    <div class="spine-col">
+      <div class="spine">
+        <div class="spine-track"></div>
+        <div class="spine-fill" id="spineFill"></div>
+        <div id="spineNodes"></div>
+      </div>
+    </div>
+    <div class="main-col">
+      <div class="phase-panel" id="phasePanel"></div>
+    </div>
+  </div>
+
+  <div class="loading-msg" id="loadingMsg">Loading your progress…</div>
+
+</div>
+
+<script>
+const STORAGE_KEY = "da-genai-roadmap-progress-v1";
+
+const PHASES = [
+  { title:"Foundations & Mindset", time:"Week 1", tasks:[
+    {label:"Audit \u201cWhat data analysts do\u201d — Google Data Analytics Cert", link:"https://www.coursera.org/professional-certificates/google-data-analytics"},
+    {label:"Watch the Data Analyst roadmap — Alex the Analyst (YouTube)", link:"https://www.youtube.com/@AlexTheAnalyst"},
+    {label:"Create a GitHub account", link:"https://github.com"},
+    {label:"Create a Kaggle account", link:"https://www.kaggle.com"}
+  ]},
+  { title:"Excel & Spreadsheets", time:"Weeks 1–2", tasks:[
+    {label:"Core formulas & pivot tables — ExcelJet", link:"https://exceljet.net/"},
+    {label:"Excel course — GCFGlobal (free, no sign-in)", link:"https://edu.gcfglobal.org/en/excel/"},
+    {label:"Excel for Data Analytics — freeCodeCamp (YouTube)", link:"https://www.youtube.com/@freecodecamp"},
+    {label:"Project: clean a messy retail dataset + pivot-table dashboard", link:"https://www.kaggle.com/datasets", project:true}
+  ]},
+  { title:"SQL", time:"Weeks 3–5", tasks:[
+    {label:"Mode Analytics SQL Tutorial (basics → joins → subqueries)", link:"https://mode.com/sql-tutorial/"},
+    {label:"SQLBolt — interactive practice", link:"https://sqlbolt.com/"},
+    {label:"W3Schools SQL reference", link:"https://www.w3schools.com/sql/"},
+    {label:"Window functions — Mode tutorial", link:"https://mode.com/sql-tutorial/sql-window-functions/"},
+    {label:"Practice queries — StrataScratch (free tier)", link:"https://www.stratascratch.com/"},
+    {label:"Practice queries — HackerRank SQL", link:"https://www.hackerrank.com/domains/sql"},
+    {label:"Set up PostgreSQL locally", link:"https://www.postgresql.org/download/"},
+    {label:"Project: write 15+ queries (joins, CTEs, window fns) on a Kaggle dataset", link:"https://www.kaggle.com/datasets", project:true}
+  ]},
+  { title:"Statistics", time:"Weeks 5–6", tasks:[
+    {label:"Statistics & Probability — Khan Academy", link:"https://www.khanacademy.org/math/statistics-probability"},
+    {label:"StatQuest with Josh Starmer (YouTube)", link:"https://www.youtube.com/@statquest"},
+    {label:"A/B Testing — Udacity (free course)", link:"https://www.udacity.com/course/ab-testing--ud257"}
+  ]},
+  { title:"Python for Analytics", time:"Weeks 6–10", tasks:[
+    {label:"Python fundamentals — freeCodeCamp", link:"https://www.freecodecamp.org/learn/scientific-computing-with-python/"},
+    {label:"Kaggle Learn — Pandas", link:"https://www.kaggle.com/learn/pandas"},
+    {label:"Kaggle Learn — Data Cleaning", link:"https://www.kaggle.com/learn/data-cleaning"},
+    {label:"Kaggle Learn — Data Visualization", link:"https://www.kaggle.com/learn/data-visualization"},
+    {label:"Set up Google Colab (free, no install)", link:"https://colab.research.google.com/"},
+    {label:"Project: full EDA notebook — cleaning, viz, written insights", link:"https://www.kaggle.com/datasets", project:true}
+  ]},
+  { title:"BI & Visualization", time:"Weeks 10–12", tasks:[
+    {label:"Power BI learning path — Microsoft Learn", link:"https://learn.microsoft.com/en-us/training/powerplatform/power-bi"},
+    {label:"Install Power BI Desktop (free)", link:"https://powerbi.microsoft.com/desktop/"},
+    {label:"Tableau Public + free training videos", link:"https://public.tableau.com/"},
+    {label:"Looker Studio (free, connects to Sheets/GA)", link:"https://lookerstudio.google.com/"},
+    {label:"Project: build & publish an interactive dashboard", link:"https://public.tableau.com/", project:true}
+  ]},
+  { title:"GenAI for Data Analytics ⭐", time:"Weeks 12–14", tasks:[
+    {label:"GenAI + Data Analytics overview — Coursera (free audit)", link:"https://www.coursera.org/learn/data-analytics-course-with-generative-ai"},
+    {label:"Prompt engineering fundamentals — Anthropic docs", link:"https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview"},
+    {label:"Practice: use Claude/ChatGPT to find data issues in a messy CSV, then verify its suggestions yourself", link:"https://claude.ai"},
+    {label:"GitHub Copilot free tier (students)", link:"https://github.com/education"},
+    {label:"Julius AI — free tier, upload data & ask for insights", link:"https://julius.ai/"},
+    {label:"Generative AI for Data Analysts — Google Cloud Skills Boost", link:"https://www.cloudskillsboost.google/"},
+    {label:"Project: redo your EDA using AI-assisted, human-verified workflow — document what you corrected", project:true}
+  ]},
+  { title:"Machine Learning Basics", time:"Weeks 14–16 · optional", tasks:[
+    {label:"Kaggle Learn — Intro to Machine Learning", link:"https://www.kaggle.com/learn/intro-to-machine-learning"},
+    {label:"Andrew Ng's Machine Learning Specialization (audit free)", link:"https://www.coursera.org/specializations/machine-learning-introduction"}
+  ]},
+  { title:"Capstone Projects", time:"Weeks 16–20", tasks:[
+    {label:"Business dashboard project — SQL + Power BI/Tableau", link:"https://www.kaggle.com/datasets", project:true},
+    {label:"Python + GenAI analysis project", project:true},
+    {label:"End-to-end case study with executive summary", project:true},
+    {label:"Optional: GenAI-automated reporting workflow", project:true},
+    {label:"Browse real case studies — Maven Analytics free projects", link:"https://mavenanalytics.io/project-portfolio"},
+    {label:"Browse real case studies — Kaggle Competitions", link:"https://www.kaggle.com/competitions"}
+  ]},
+  { title:"Job Readiness", time:"Weeks 18–20", tasks:[
+    {label:"Draft resume, then have Claude/ChatGPT review it against real DA postings", link:"https://docs.google.com"},
+    {label:"Optimize LinkedIn — post projects with dashboard screenshots + GitHub links"},
+    {label:"Build a portfolio site — GitHub Pages (free hosting)", link:"https://pages.github.com/"},
+    {label:"Interview prep — StrataScratch", link:"https://www.stratascratch.com/"},
+    {label:"Interview prep — DataLemur", link:"https://datalemur.com/"},
+    {label:"Mock interviews — Pramp (free, peer-based)", link:"https://www.pramp.com/"},
+    {label:"Collect free certificates: Google DA audit, Kaggle course certs, HackerRank SQL cert"}
+  ]}
+];
+
+let progress = {};
+let activePhase = 0;
+
+function totalTasks(){ return PHASES.reduce((s,p)=>s+p.tasks.length,0); }
+function completedTasks(){
+  let c=0;
+  PHASES.forEach((p,i)=>{ (progress[i]||[]).forEach(v=>{ if(v) c++; }); });
+  return c;
+}
+function phaseCompletedCount(i){
+  return (progress[i]||[]).filter(Boolean).length;
+}
+function phaseStatus(i){
+  const done = phaseCompletedCount(i), total = PHASES[i].tasks.length;
+  if(done===0) return "not-started";
+  if(done===total) return "done";
+  return "progress";
+}
+
+async function loadProgress(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    progress = res && res.value ? JSON.parse(res.value) : {};
+  }catch(e){
+    progress = {};
+  }
+}
+async function saveProgress(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(progress), false);
+  }catch(e){
+    console.error("Could not save progress:", e);
+  }
+}
+
+function toggleTask(phaseIdx, taskIdx){
+  if(!progress[phaseIdx]) progress[phaseIdx] = new Array(PHASES[phaseIdx].tasks.length).fill(false);
+  progress[phaseIdx][taskIdx] = !progress[phaseIdx][taskIdx];
+  saveProgress();
+  renderAll();
+}
+
+function setActivePhase(i){
+  activePhase = i;
+  renderAll();
+}
+
+function renderStats(){
+  const total = totalTasks(), done = completedTasks();
+  const overallPct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById('statOverall').textContent = overallPct + "%";
+  const phasesDone = PHASES.filter((_,i)=>phaseStatus(i)==="done").length;
+  document.getElementById('statPhases').textContent = phasesDone + " / " + PHASES.length;
+  document.getElementById('statTasks').textContent = (total-done);
+  document.getElementById('spineFill').style.height = overallPct + "%";
+}
+
+function renderSpine(){
+  const container = document.getElementById('spineNodes');
+  container.innerHTML = "";
+  PHASES.forEach((p,i)=>{
+    const status = phaseStatus(i);
+    const btn = document.createElement('button');
+    btn.className = "phase-node status-"+status + (i===activePhase ? " active":"");
+    btn.setAttribute('aria-label', 'Go to checkpoint '+(i)+': '+p.title);
+    const dot = document.createElement('span');
+    dot.className = "node-dot";
+    dot.textContent = status==="done" ? "✓" : i;
+    btn.appendChild(dot);
+    const label = document.createElement('span');
+    label.className = "node-label";
+    label.textContent = p.title;
+    btn.appendChild(label);
+    const time = document.createElement('span');
+    time.className = "node-time";
+    time.textContent = p.time;
+    btn.appendChild(time);
+    btn.addEventListener('click', ()=>setActivePhase(i));
+    container.appendChild(btn);
+  });
+}
+
+function renderPhasePanel(){
+  const p = PHASES[activePhase];
+  const done = phaseCompletedCount(activePhase);
+  const total = p.tasks.length;
+  const pct = total ? Math.round((done/total)*100) : 0;
+
+  const panel = document.getElementById('phasePanel');
+  panel.innerHTML = "";
+
+  const head = document.createElement('div');
+  head.className = "phase-head";
+  head.innerHTML = `
+    <div>
+      <div class="phase-eyebrow">Checkpoint ${activePhase} of ${PHASES.length-1}</div>
+      <h2 class="phase-title">${p.title}</h2>
+    </div>
+    <div class="phase-time-badge">${p.time}</div>
+  `;
+  panel.appendChild(head);
+
+  const track = document.createElement('div');
+  track.className = "phase-progress-track";
+  const fill = document.createElement('div');
+  fill.className = "phase-progress-fill";
+  fill.style.width = pct+"%";
+  track.appendChild(fill);
+  panel.appendChild(track);
+
+  const list = document.createElement('ul');
+  list.className = "task-list";
+  p.tasks.forEach((t, idx)=>{
+    const checked = !!(progress[activePhase] && progress[activePhase][idx]);
+    const li = document.createElement('li');
+    li.className = "task-row" + (checked ? " done":"");
+
+    const check = document.createElement('button');
+    check.className = "task-check" + (checked ? " checked":"");
+    check.setAttribute('aria-label', (checked?'Mark incomplete: ':'Mark complete: ')+t.label);
+    check.innerHTML = `<svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.2 11.5L13 4.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    check.addEventListener('click', ()=>toggleTask(activePhase, idx));
+    li.appendChild(check);
+
+    const text = document.createElement('span');
+    text.className = "task-text";
+    text.textContent = t.label;
+    if(t.project){
+      const tag = document.createElement('span');
+      tag.className = "task-project-tag";
+      tag.textContent = "project";
+      text.appendChild(tag);
+    }
+    li.appendChild(text);
+
+    const open = document.createElement('a');
+    open.className = "task-open" + (t.link ? "" : " no-link");
+    open.textContent = "Open ↗";
+    if(t.link){ open.href = t.link; open.target = "_blank"; open.rel = "noopener noreferrer"; }
+    li.appendChild(open);
+
+    list.appendChild(li);
+  });
+  panel.appendChild(list);
+
+  const nav = document.createElement('div');
+  nav.className = "phase-nav";
+  const prevBtn = document.createElement('button');
+  prevBtn.className = "nav-btn";
+  prevBtn.textContent = "← Previous";
+  prevBtn.disabled = activePhase===0;
+  prevBtn.addEventListener('click', ()=>setActivePhase(activePhase-1));
+  const nextBtn = document.createElement('button');
+  nextBtn.className = "nav-btn";
+  nextBtn.textContent = "Next →";
+  nextBtn.disabled = activePhase===PHASES.length-1;
+  nextBtn.addEventListener('click', ()=>setActivePhase(activePhase+1));
+  nav.appendChild(prevBtn);
+  nav.appendChild(nextBtn);
+  panel.appendChild(nav);
+}
+
+function renderAll(){
+  renderStats();
+  renderSpine();
+  renderPhasePanel();
+  const activeNode = document.querySelectorAll('.phase-node')[activePhase];
+  if(activeNode) activeNode.scrollIntoView({block:'nearest', inline:'center'});
+}
+
+document.getElementById('resetBtn').addEventListener('click', async ()=>{
+  if(confirm("Reset all checklist progress? This can't be undone.")){
+    progress = {};
+    await saveProgress();
+    renderAll();
+  }
+});
+
+(async function init(){
+  await loadProgress();
+  document.getElementById('loadingMsg').style.display = 'none';
+  document.getElementById('app').style.display = 'grid';
+  renderAll();
+})();
+</script>
+</body>
+</html>
